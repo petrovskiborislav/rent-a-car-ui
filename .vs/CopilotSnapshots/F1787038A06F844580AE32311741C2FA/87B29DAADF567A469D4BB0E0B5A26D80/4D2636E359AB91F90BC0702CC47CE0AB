@@ -1,0 +1,51 @@
+﻿import { Link } from 'react-router-dom'
+import { Card, CardBody, CardHeader } from '../../components/ui/Card'
+
+export default function AdminHomePage() {
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-2xl font-semibold">Admin</h1>
+                <p className="mt-1 text-sm text-gray-600">Back-office tools (Admin/Employee).</p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Reservations</div>
+                    </CardHeader>
+                    <CardBody className="space-y-3">
+                        <div className="text-sm text-gray-600">List, approve or reject pending reservations.</div>
+                        <Link className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900" to="/admin/reservations">
+                            Open
+                        </Link>
+                    </CardBody>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Rentals</div>
+                    </CardHeader>
+                    <CardBody className="space-y-3">
+                        <div className="text-sm text-gray-600">Create rentals from reservations and close rentals.</div>
+                        <Link className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900" to="/admin/rentals">
+                            Open
+                        </Link>
+                    </CardBody>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Payments</div>
+                    </CardHeader>
+                    <CardBody className="space-y-3">
+                        <div className="text-sm text-gray-600">View payments and mark them as paid.</div>
+                        <Link className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900" to="/admin/payments">
+                            Open
+                        </Link>
+                    </CardBody>
+                </Card>
+            </div>
+        </div>
+    )
+}

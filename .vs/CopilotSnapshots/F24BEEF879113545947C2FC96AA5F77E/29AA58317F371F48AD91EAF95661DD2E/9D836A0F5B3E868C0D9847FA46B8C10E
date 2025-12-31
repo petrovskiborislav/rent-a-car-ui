@@ -1,0 +1,26 @@
+﻿import { http } from '../lib/http'
+import { setAccessToken } from '../lib/tokenStore'
+
+export type LoginRequest = {
+    email: string
+    password: string
+}
+
+export type LoginResponse = {
+    accessToken: string
+}
+
+export type RegisterRequest = {
+    email: string
+    password: string
+}
+
+export async function login(body: LoginRequest): Promise<LoginResponse> {
+    const { data } = await http.post<LoginResponse>('/api/auth/login', body)
+    setAccessToken(data.accessToken)
+    return data
+}
+
+export async function register(body: RegisterRequest): Promise<void> {
+    await http.post('/api/auth/register', body)
+}

@@ -1,0 +1,20 @@
+﻿import { Navigate, Outlet } from 'react-router-dom'
+import { getAccessToken } from '../lib/tokenStore'
+import { decodeJwt } from '../lib/jwt'
+
+type Props = {
+    roles: string[]
+}
+
+export default function RequireRole({ roles }: Props) {
+    const token = getAccessToken()
+    const claims = decodeJwt(token!)
+    console.log('RequireRole claims:', claims)
+    const ok = roles.some((r) => claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']?.includes(r))
+
+    if (!ok) {
+        return <Navigate to="/cars" replace />
+    }
+
+    return <Outlet />
+}

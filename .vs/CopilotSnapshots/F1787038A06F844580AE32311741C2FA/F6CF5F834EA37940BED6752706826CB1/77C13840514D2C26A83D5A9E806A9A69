@@ -1,0 +1,13 @@
+﻿import { Link } from 'react-router-dom'
+
+export default function CarsPage() {
+    return (
+        <div className="p-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">Cars</h1>
+                <Link className="underline" to="/me">My profile</Link>
+            </div>
+            <p className="mt-2 text-sm text-gray-600">Wire up cars list API next.</p>
+        </div>
+    )
+}

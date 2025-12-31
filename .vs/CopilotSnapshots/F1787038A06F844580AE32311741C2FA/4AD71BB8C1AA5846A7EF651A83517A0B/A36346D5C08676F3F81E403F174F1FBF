@@ -1,0 +1,152 @@
+﻿import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as rentalsApi from '../api/rentalsApi'
+import * as catalogApi from '../api/catalogApi'
+
+export default function RentalDetailsPage() {
+    const qc = useQueryClient()
+    const params = useParams()
+    const rentalId = useMemo(() => Number(params.id), [params.id])
+
+    const [extraServiceId, setExtraServiceId] = useState<number>(0)
+    const [quantity, setQuantity] = useState<number>(1)
+
+    const detailsQuery = useQuery({
+        queryKey: ['myRentalDetails', rentalId],
+        queryFn: () => rentalsApi.getMyRentalDetails(rentalId),
+        enabled: Number.isFinite(rentalId) && rentalId > 0,
+    })
+
+    const extrasQuery = useQuery({
+        queryKey: ['extraServices'],
+        queryFn: catalogApi.listExtraServices,
+    })
+
+    const addMutation = useMutation({
+        mutationFn: () => rentalsApi.addExtraToMyRental(rentalId, { extraServiceId, quantity }),
+        onSuccess: async (updated) => {
+            qc.setQueryData(['myRentalDetails', rentalId], updated)
+        },
+    })
+
+    const removeMutation = useMutation({
+        mutationFn: (id: number) => rentalsApi.removeExtraFromMyRental(rentalId, id),
+        onSuccess: async (updated) => {
+            qc.setQueryData(['myRentalDetails', rentalId], updated)
+        },
+    })
+
+    if (!Number.isFinite(rentalId) || rentalId <= 0) {
+        return <div className="rounded border bg-white p-6">Invalid rental id.</div>
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">Rental #{rentalId}</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/rentals">
+                    Back
+                </Link>
+            </div>
+
+            {detailsQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+
+            {detailsQuery.isError && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {getErrorMessage(detailsQuery.error)}
+                </div>
+            )}
+
+            {detailsQuery.data && (
+                <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                    <div className="grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                        <div>Status: {detailsQuery.data.status ?? '—'}</div>
+                        <div>Total: {detailsQuery.data.breakdown?.total ?? detailsQuery.data.total ?? '—'}</div>
+                    </div>
+
+                    <div className="mt-5">
+                        <div className="text-sm font-medium text-gray-900">Extras</div>
+
+                        {detailsQuery.data.extras?.length ? (
+                            <ul className="mt-2 space-y-2 text-sm">
+                                {detailsQuery.data.extras.map((e) => (
+                                    <li key={e.extraServiceId} className="flex items-center justify-between rounded border px-3 py-2">
+                                        <div>
+                                            <div className="font-medium">{e.name ?? `Extra ${e.extraServiceId}`}</div>
+                                            <div className="text-gray-700">Qty: {e.quantity}</div>
+                                        </div>
+                                        <button
+                                            className="rounded bg-white px-3 py-1.5 text-sm text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60"
+                                            type="button"
+                                            disabled={removeMutation.isPending}
+                                            onClick={() => removeMutation.mutate(e.extraServiceId)}
+                                        >
+                                            Remove
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className="mt-2 text-sm text-gray-600">No extras.</div>
+                        )}
+
+                        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                            <label className="block sm:col-span-2">
+                                <div className="text-sm font-medium text-gray-700">Add extra</div>
+                                <select
+                                    className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                    value={extraServiceId || ''}
+                                    onChange={(e) => setExtraServiceId(Number(e.target.value || 0))}
+                                >
+                                    <option value="">Select…</option>
+                                    {extrasQuery.data?.map((x) => (
+                                        <option key={x.id} value={x.id}>
+                                            {x.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="block">
+                                <div className="text-sm font-medium text-gray-700">Qty</div>
+                                <input
+                                    className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                    type="number"
+                                    min={1}
+                                    value={quantity}
+                                    onChange={(e) => setQuantity(Number(e.target.value || 1))}
+                                />
+                            </label>
+                        </div>
+
+                        {(addMutation.isError || removeMutation.isError) && (
+                            <div className="mt-3 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700">
+                                {getErrorMessage((addMutation.error ?? removeMutation.error) as unknown)}
+                            </div>
+                        )}
+
+                        <button
+                            className="mt-3 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900 disabled:opacity-60"
+                            type="button"
+                            disabled={extraServiceId <= 0 || addMutation.isPending}
+                            onClick={() => addMutation.mutate()}
+                        >
+                            Add extra
+                        </button>
+                    </div>
+
+                    <div className="mt-6 flex gap-2">
+                        <Link
+                            className="rounded bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200"
+                            to={`/payments?rentalId=${rentalId}`}
+                        >
+                            View payment
+                        </Link>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}

@@ -1,0 +1,55 @@
+﻿import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as rentalsApi from '../api/rentalsApi'
+
+export default function RentalsPage() {
+    const listQuery = useQuery({
+        queryKey: ['myRentals'],
+        queryFn: rentalsApi.listMyRentals,
+    })
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">My rentals</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/cars">
+                    Cars
+                </Link>
+            </div>
+
+            {listQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+
+            {listQuery.isError && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {getErrorMessage(listQuery.error)}
+                </div>
+            )}
+
+            {listQuery.data && listQuery.data.length === 0 && (
+                <div className="rounded border bg-white p-6 text-sm text-gray-600">No rentals yet.</div>
+            )}
+
+            {listQuery.data && listQuery.data.length > 0 && (
+                <ul className="space-y-3">
+                    {listQuery.data.map((r) => (
+                        <li key={r.id} className="rounded-2xl border bg-white p-4 shadow-sm">
+                            <div className="flex items-center justify-between">
+                                <div className="font-medium">Rental #{r.id}</div>
+                                <div className="text-sm text-gray-600">{r.status ?? '—'}</div>
+                            </div>
+                            <div className="mt-3 flex gap-2">
+                                <Link
+                                    className="rounded bg-black px-3 py-1.5 text-sm text-white hover:bg-gray-900"
+                                    to={`/rentals/${r.id}`}
+                                >
+                                    Details
+                                </Link>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}

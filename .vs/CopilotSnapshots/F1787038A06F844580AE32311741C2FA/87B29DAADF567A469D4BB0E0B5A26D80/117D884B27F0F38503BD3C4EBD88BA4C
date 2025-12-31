@@ -1,0 +1,93 @@
+﻿import { useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as carsApi from '../api/carsApi'
+
+export default function CarDetailsPage() {
+    const params = useParams()
+    const carId = useMemo(() => Number(params.id), [params.id])
+
+    const carQuery = useQuery({
+        queryKey: ['car', carId],
+        queryFn: () => carsApi.getCar(carId),
+        enabled: Number.isFinite(carId) && carId > 0,
+    })
+
+    const tariffsQuery = useQuery({
+        queryKey: ['carTariffs', carId],
+        queryFn: () => carsApi.listCarTariffPlans(carId),
+        enabled: Number.isFinite(carId) && carId > 0,
+    })
+
+    if (!Number.isFinite(carId) || carId <= 0) {
+        return <div className="rounded border bg-white p-6">Invalid car id.</div>
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">Car details</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/cars">
+                    Back to cars
+                </Link>
+            </div>
+
+            {carQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+
+            {carQuery.isError && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {getErrorMessage(carQuery.error)}
+                </div>
+            )}
+
+            {carQuery.data && (
+                <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                    <div className="text-lg font-semibold">{carQuery.data.make ?? ''} {carQuery.data.model ?? `#${carQuery.data.id}`}</div>
+                    <div className="mt-2 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                        <div>Category: {carQuery.data.categoryName ?? carQuery.data.categoryId ?? '—'}</div>
+                        <div>Location: {carQuery.data.locationName ?? carQuery.data.locationId ?? '—'}</div>
+                        <div>Daily price: {carQuery.data.dailyPrice ?? '—'}</div>
+                        <div>Status: {carQuery.data.isActive ? 'Active' : 'Inactive'}</div>
+                    </div>
+
+                    <div className="mt-5 flex gap-2">
+                        <Link
+                            className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900"
+                            to={`/reservations/new?carId=${carId}`}
+                        >
+                            Reserve
+                        </Link>
+                    </div>
+                </div>
+            )}
+
+            <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                <div className="text-sm font-medium text-gray-900">Tariff plans for this car</div>
+
+                {tariffsQuery.isLoading && <div className="mt-2 text-sm text-gray-600">Loading…</div>}
+
+                {tariffsQuery.isError && (
+                    <div className="mt-2 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                        {getErrorMessage(tariffsQuery.error)}
+                    </div>
+                )}
+
+                {tariffsQuery.data && tariffsQuery.data.length === 0 && (
+                    <div className="mt-2 text-sm text-gray-600">No tariff plans assigned.</div>
+                )}
+
+                {tariffsQuery.data && tariffsQuery.data.length > 0 && (
+                    <ul className="mt-3 space-y-2 text-sm">
+                        {tariffsQuery.data.map((t) => (
+                            <li key={t.id} className="flex items-center justify-between rounded border px-3 py-2">
+                                <div className="font-medium">{t.name}</div>
+                                <div className="text-gray-700">{t.pricePerDay ?? '—'} / day</div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </div>
+    )
+}

@@ -1,0 +1,89 @@
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as reservationsApi from '../api/reservationsApi'
+
+export default function ReservationsPage() {
+    const qc = useQueryClient()
+
+    const listQuery = useQuery({
+        queryKey: ['myReservations'],
+        queryFn: reservationsApi.listMyReservations,
+    })
+
+    const cancelMutation = useMutation({
+        mutationFn: (id: number) => reservationsApi.cancelReservation(id),
+        onSuccess: async () => {
+            await qc.invalidateQueries({ queryKey: ['myReservations'] })
+        },
+    })
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">My reservations</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/cars">
+                    Cars
+                </Link>
+            </div>
+
+            {listQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+
+            {listQuery.isError && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {getErrorMessage(listQuery.error)}
+                </div>
+            )}
+
+            {listQuery.data && listQuery.data.length === 0 && (
+                <div className="rounded border bg-white p-6 text-sm text-gray-600">No reservations yet.</div>
+            )}
+
+            {listQuery.data && listQuery.data.length > 0 && (
+                <ul className="space-y-3">
+                    {listQuery.data.map((r) => (
+                        <li key={r.id} className="rounded-2xl border bg-white p-4 shadow-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-medium">Reservation #{r.id}</div>
+                                <div className="text-sm text-gray-600">{r.status ?? '—'}</div>
+                            </div>
+
+                            <div className="mt-2 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                                <div>Car: {r.carId}</div>
+                                <div>Pickup: {r.pickupLocationId}</div>
+                                <div>Dropoff: {r.dropoffLocationId}</div>
+                                <div>
+                                    {r.startDate} ? {r.endDate}
+                                </div>
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap gap-2">
+                                <Link
+                                    className="rounded bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200"
+                                    to={`/cars/${r.carId}`}
+                                >
+                                    View car
+                                </Link>
+
+                                <button
+                                    className="rounded bg-white px-3 py-1.5 text-sm text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60"
+                                    type="button"
+                                    disabled={cancelMutation.isPending}
+                                    onClick={() => cancelMutation.mutate(r.id)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+
+                            {cancelMutation.isError && (
+                                <div className="mt-3 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700">
+                                    {getErrorMessage(cancelMutation.error)}
+                                </div>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}

@@ -1,0 +1,149 @@
+﻿import { useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as paymentsApi from '../api/paymentsApi'
+
+export default function PaymentsPage() {
+    const qc = useQueryClient()
+    const [sp] = useSearchParams()
+    const initialRentalId = Number(sp.get('rentalId') ?? '')
+
+    const [filterStatus, setFilterStatus] = useState<string>('')
+    const [from, setFrom] = useState<string>('')
+    const [to, setTo] = useState<string>('')
+
+    const paymentsQuery = useQuery({
+        queryKey: ['myPayments', filterStatus, from, to],
+        queryFn: () =>
+            paymentsApi.listMyPayments({
+                status: filterStatus || undefined,
+                from: from ? new Date(from).toISOString() : undefined,
+                to: to ? new Date(to).toISOString() : undefined,
+            }),
+    })
+
+    const paymentByRentalQuery = useQuery({
+        queryKey: ['myPaymentByRental', initialRentalId],
+        queryFn: () => paymentsApi.getMyPaymentByRental(initialRentalId),
+        enabled: Number.isFinite(initialRentalId) && initialRentalId > 0,
+    })
+
+    const payMutation = useMutation({
+        mutationFn: (rentalId: number) => paymentsApi.payMyPaymentByRental(rentalId),
+        onSuccess: async (updated) => {
+            qc.setQueryData(['myPaymentByRental', updated.rentalId], updated)
+            await qc.invalidateQueries({ queryKey: ['myPayments'] })
+        },
+    })
+
+    const selectedPayment = useMemo(() => {
+        if (paymentByRentalQuery.data) return paymentByRentalQuery.data
+        if (!initialRentalId) return null
+        return null
+    }, [paymentByRentalQuery.data, initialRentalId])
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">My payments</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/cars">
+                    Cars
+                </Link>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-4 shadow-sm">
+                <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="block">
+                        <div className="text-sm font-medium text-gray-700">Status</div>
+                        <select
+                            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                            value={filterStatus}
+                            onChange={(e) => setFilterStatus(e.target.value)}
+                        >
+                            <option value="">All</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Paid">Paid</option>
+                        </select>
+                    </label>
+
+                    <label className="block">
+                        <div className="text-sm font-medium text-gray-700">From</div>
+                        <input
+                            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                            type="datetime-local"
+                            value={from}
+                            onChange={(e) => setFrom(e.target.value)}
+                        />
+                    </label>
+
+                    <label className="block">
+                        <div className="text-sm font-medium text-gray-700">To</div>
+                        <input
+                            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                            type="datetime-local"
+                            value={to}
+                            onChange={(e) => setTo(e.target.value)}
+                        />
+                    </label>
+                </div>
+            </div>
+
+            {selectedPayment && (
+                <div className="rounded-2xl border bg-white p-4 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-medium">Payment for rental #{selectedPayment.rentalId}</div>
+                        <div className="text-sm text-gray-600">{selectedPayment.status ?? '—'}</div>
+                    </div>
+                    <div className="mt-2 text-sm text-gray-700">Amount: {selectedPayment.amount ?? '—'}</div>
+
+                    <button
+                        className="mt-3 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-900 disabled:opacity-60"
+                        type="button"
+                        disabled={payMutation.isPending}
+                        onClick={() => payMutation.mutate(selectedPayment.rentalId)}
+                    >
+                        Mark as paid
+                    </button>
+
+                    {payMutation.isError && (
+                        <div className="mt-3 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700">
+                            {getErrorMessage(payMutation.error)}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {paymentsQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+
+            {paymentsQuery.isError && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {getErrorMessage(paymentsQuery.error)}
+                </div>
+            )}
+
+            {paymentsQuery.data && paymentsQuery.data.length === 0 && (
+                <div className="rounded border bg-white p-6 text-sm text-gray-600">No payments.</div>
+            )}
+
+            {paymentsQuery.data && paymentsQuery.data.length > 0 && (
+                <ul className="space-y-3">
+                    {paymentsQuery.data.map((p) => (
+                        <li key={p.id} className="rounded-2xl border bg-white p-4 shadow-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="font-medium">Payment #{p.id}</div>
+                                <div className="text-sm text-gray-600">{p.status ?? '—'}</div>
+                            </div>
+                            <div className="mt-2 grid gap-2 text-sm text-gray-700 sm:grid-cols-2">
+                                <div>Rental: {p.rentalId}</div>
+                                <div>Method: {p.method ?? '—'}</div>
+                                <div>Amount: {p.amount ?? '—'}</div>
+                                <div>Created: {p.createdAt ?? '—'}</div>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}

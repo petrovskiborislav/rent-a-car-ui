@@ -1,0 +1,27 @@
+﻿import { http } from '../lib/http'
+
+export type UserMe = {
+    id?: string
+    email?: string
+    firstName?: string
+    lastName?: string
+    roles?: string[]
+}
+
+export async function getMe(): Promise<UserMe> {
+    const { data } = await http.get<UserMe>('/api/users/me')
+    return data
+}
+
+export async function getMyFavorites(): Promise<unknown[]> {
+    const { data } = await http.get<unknown[]>('/api/users/me/favorites')
+    return data
+}
+
+export async function addFavorite(carId: number): Promise<void> {
+    await http.post(`/api/users/me/favorites/${carId}`)
+}
+
+export async function removeFavorite(carId: number): Promise<void> {
+    await http.delete(`/api/users/me/favorites/${carId}`)
+}

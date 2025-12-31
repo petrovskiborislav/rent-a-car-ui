@@ -1,0 +1,70 @@
+﻿import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useNavigate, Link } from 'react-router-dom'
+import * as authApi from '../api/authApi'
+
+export default function LoginPage() {
+    const navigate = useNavigate()
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const mutation = useMutation({
+        mutationFn: () => authApi.login({ email, password }),
+        onSuccess: () => navigate('/cars'),
+    })
+
+    return (
+        <div className="mx-auto max-w-sm p-6">
+            <h1 className="text-2xl font-semibold">Login</h1>
+
+            <form
+                className="mt-4 space-y-3"
+                onSubmit={(e) => {
+                    e.preventDefault()
+                    mutation.mutate()
+                }}
+            >
+                <label className="block">
+                    <div className="text-sm">Email</div>
+                    <input
+                        className="mt-1 w-full rounded border px-3 py-2"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        type="email"
+                        autoComplete="email"
+                        required
+                    />
+                </label>
+
+                <label className="block">
+                    <div className="text-sm">Password</div>
+                    <input
+                        className="mt-1 w-full rounded border px-3 py-2"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                    />
+                </label>
+
+                {mutation.isError && (
+                    <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700">
+                        {(mutation.error as Error).message}
+                    </div>
+                )}
+
+                <button
+                    className="w-full rounded bg-black px-3 py-2 text-white disabled:opacity-60"
+                    disabled={mutation.isPending}
+                    type="submit"
+                >
+                    {mutation.isPending ? 'Logging in…' : 'Login'}
+                </button>
+            </form>
+
+            <div className="mt-4 text-sm">
+                No account? <Link className="underline" to="/register">Register</Link>
+            </div>
+        </div>
+    )
+}

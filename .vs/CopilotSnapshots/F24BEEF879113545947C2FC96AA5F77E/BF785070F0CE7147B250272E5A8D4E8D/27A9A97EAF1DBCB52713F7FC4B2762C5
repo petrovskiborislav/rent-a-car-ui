@@ -1,0 +1,83 @@
+﻿import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import RequireAuth from './components/RequireAuth'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import CarsPage from './pages/CarsPage'
+import MePage from './pages/MePage'
+import './App.css'
+import { clearAccessToken, getAccessToken } from './lib/tokenStore'
+
+function App() {
+    const location = useLocation()
+    const navigate = useNavigate()
+    const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+    const isLoggedIn = !!getAccessToken()
+
+    return (
+        <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white text-gray-900">
+            <header className="sticky top-0 z-10 w-full border-b bg-white/80 backdrop-blur">
+                <div className="mx-auto flex w-full items-center justify-between px-4 py-3">
+                    <Link to="/cars" className="flex items-center gap-2 font-semibold tracking-tight">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black text-white">
+                            R
+                        </span>
+                        <span>Rent-a-car</span>
+                    </Link>
+
+                    <nav className="flex items-center gap-3 text-sm">
+                        {!isAuthPage && (
+                            <>
+                                <Link className="rounded px-2 py-1 hover:bg-gray-100" to="/cars">
+                                    Cars
+                                </Link>
+                                <Link className="rounded px-2 py-1 hover:bg-gray-100" to="/me">
+                                    Me
+                                </Link>
+                            </>
+                        )}
+
+                        {isLoggedIn ? (
+                            <button
+                                className="rounded bg-white px-3 py-1.5 text-gray-900 ring-1 ring-gray-200 hover:bg-gray-50"
+                                onClick={() => {
+                                    clearAccessToken()
+                                    navigate('/login')
+                                }}
+                                type="button"
+                            >
+                                Logout
+                            </button>
+                        ) : (
+                            <Link className="rounded bg-black px-3 py-1.5 text-white hover:bg-gray-900" to="/login">
+                                Login
+                            </Link>
+                        )}
+                    </nav>
+                </div>
+            </header>
+
+            <main
+                className={
+                    isAuthPage
+                        ? 'flex min-h-[calc(100vh-57px)] items-center justify-center px-4 py-10'
+                        : 'mx-auto w-full max-w-6xl px-4 py-10'
+                }
+            >
+                <Routes>
+                    <Route path="/" element={<Navigate to="/cars" replace />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+
+                    <Route element={<RequireAuth />}>
+                        <Route path="/cars" element={<CarsPage />} />
+                        <Route path="/me" element={<MePage />} />
+                    </Route>
+
+                    <Route path="*" element={<div className="rounded border bg-white p-6">Not found</div>} />
+                </Routes>
+            </main>
+        </div>
+    )
+}
+
+export default App

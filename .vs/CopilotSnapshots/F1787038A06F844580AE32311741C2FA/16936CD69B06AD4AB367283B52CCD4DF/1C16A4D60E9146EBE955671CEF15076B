@@ -1,0 +1,176 @@
+﻿import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { getErrorMessage } from '../lib/getErrorMessage'
+import * as reservationsApi from '../api/reservationsApi'
+import * as catalogApi from '../api/catalogApi'
+import * as carsApi from '../api/carsApi'
+
+function toIsoOrThrow(value: string): string {
+    const d = new Date(value)
+    if (Number.isNaN(d.getTime())) throw new Error('Invalid date')
+    return d.toISOString()
+}
+
+export default function CreateReservationPage() {
+    const navigate = useNavigate()
+    const [sp] = useSearchParams()
+    const initialCarId = Number(sp.get('carId') ?? '')
+
+    const [carId, setCarId] = useState<number>(Number.isFinite(initialCarId) ? initialCarId : 0)
+    const [pickupLocationId, setPickupLocationId] = useState<number>(0)
+    const [dropoffLocationId, setDropoffLocationId] = useState<number>(0)
+    const [startDate, setStartDate] = useState<string>('')
+    const [endDate, setEndDate] = useState<string>('')
+    const [tariffPlanId, setTariffPlanId] = useState<number | ''>('')
+
+    const locationsQuery = useQuery({
+        queryKey: ['locations'],
+        queryFn: catalogApi.listLocations,
+    })
+
+    const tariffsQuery = useQuery({
+        queryKey: ['carTariffs', carId],
+        queryFn: () => carsApi.listCarTariffPlans(carId),
+        enabled: carId > 0,
+    })
+
+    const createMutation = useMutation({
+        mutationFn: () =>
+            reservationsApi.createReservation({
+                carId,
+                pickupLocationId,
+                dropoffLocationId,
+                startDate: toIsoOrThrow(startDate),
+                endDate: toIsoOrThrow(endDate),
+                tariffPlanId: tariffPlanId === '' ? undefined : tariffPlanId,
+            }),
+        onSuccess: () => navigate('/reservations'),
+    })
+
+    const canSubmit = useMemo(() => {
+        return carId > 0 && pickupLocationId > 0 && dropoffLocationId > 0 && !!startDate && !!endDate
+    }, [carId, pickupLocationId, dropoffLocationId, startDate, endDate])
+
+    return (
+        <div className="mx-auto w-full max-w-2xl">
+            <div className="mb-4 flex items-center justify-between">
+                <h1 className="text-2xl font-semibold">Create reservation</h1>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/cars">
+                    Cars
+                </Link>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                <form
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                        e.preventDefault()
+                        createMutation.mutate()
+                    }}
+                >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">Car ID</div>
+                            <input
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                type="number"
+                                min={1}
+                                value={carId || ''}
+                                onChange={(e) => setCarId(Number(e.target.value || 0))}
+                                required
+                            />
+                        </label>
+
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">Tariff plan (optional)</div>
+                            <select
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                value={tariffPlanId}
+                                onChange={(e) => setTariffPlanId(e.target.value ? Number(e.target.value) : '')}
+                                disabled={!tariffsQuery.data}
+                            >
+                                <option value="">— None —</option>
+                                {tariffsQuery.data?.map((t) => (
+                                    <option key={t.id} value={t.id}>
+                                        {t.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">Pickup location</div>
+                            <select
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                value={pickupLocationId || ''}
+                                onChange={(e) => setPickupLocationId(Number(e.target.value || 0))}
+                                required
+                            >
+                                <option value="">Select…</option>
+                                {locationsQuery.data?.map((l) => (
+                                    <option key={l.id} value={l.id}>
+                                        {l.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">Dropoff location</div>
+                            <select
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                value={dropoffLocationId || ''}
+                                onChange={(e) => setDropoffLocationId(Number(e.target.value || 0))}
+                                required
+                            >
+                                <option value="">Select…</option>
+                                {locationsQuery.data?.map((l) => (
+                                    <option key={l.id} value={l.id}>
+                                        {l.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">Start</div>
+                            <input
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                type="datetime-local"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                required
+                            />
+                        </label>
+
+                        <label className="block">
+                            <div className="text-sm font-medium text-gray-700">End</div>
+                            <input
+                                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                type="datetime-local"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                required
+                            />
+                        </label>
+                    </div>
+
+                    {createMutation.isError && (
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                            {getErrorMessage(createMutation.error)}
+                        </div>
+                    )}
+
+                    <button
+                        className="w-full rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
+                        type="submit"
+                        disabled={!canSubmit || createMutation.isPending}
+                    >
+                        {createMutation.isPending ? 'Creating…' : 'Create reservation'}
+                    </button>
+                </form>
+            </div>
+        </div>
+    )
+}

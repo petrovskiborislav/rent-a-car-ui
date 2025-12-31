@@ -1,0 +1,408 @@
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Card, CardBody, CardHeader } from '../../components/ui/Card'
+import Alert from '../../components/ui/Alert'
+import Button from '../../components/ui/Button'
+import Input from '../../components/ui/Input'
+import LeafletMapPicker from '../../components/ui/LeafletMapPicker'
+import { getErrorMessage } from '../../lib/getErrorMessage'
+import * as catalogApi from '../../api/catalogApi'
+import * as adminCatalogApi from '../../api/adminCatalogApi'
+import { reverseGeocodeOSM } from '../../lib/geocoding'
+
+type Tab = 'categories' | 'locations' | 'tariffs' | 'extras'
+
+function parseRequiredNumber(value: string): number {
+    const trimmed = value.trim()
+    const n = Number(trimmed)
+    if (!trimmed || Number.isNaN(n)) throw new Error('Invalid number')
+    return n
+}
+
+export default function AdminCatalogPage() {
+    const qc = useQueryClient()
+    const [tab, setTab] = useState<Tab>('categories')
+
+    const categoriesQuery = useQuery({ queryKey: ['carCategories'], queryFn: catalogApi.listCarCategories })
+    const locationsQuery = useQuery({ queryKey: ['locations'], queryFn: catalogApi.listLocations })
+    const tariffsQuery = useQuery({ queryKey: ['tariffPlans'], queryFn: catalogApi.listTariffPlans })
+    const extrasQuery = useQuery({ queryKey: ['extraServices'], queryFn: catalogApi.listExtraServices })
+
+    const [newCategoryName, setNewCategoryName] = useState('')
+    const [newCategoryDescription, setNewCategoryDescription] = useState('')
+    const createCategory = useMutation({
+        mutationFn: () =>
+            adminCatalogApi.createCarCategory({
+                name: newCategoryName.trim(),
+                description: newCategoryDescription.trim() || undefined,
+            }),
+        onSuccess: async () => {
+            setNewCategoryName('')
+            setNewCategoryDescription('')
+            await qc.invalidateQueries({ queryKey: ['carCategories'] })
+        },
+    })
+
+    const [newLocationName, setNewLocationName] = useState('')
+    const [newLocationCity, setNewLocationCity] = useState('')
+    const [newLocationAddress, setNewLocationAddress] = useState('')
+    const [newLocationLatitude, setNewLocationLatitude] = useState('')
+    const [newLocationLongitude, setNewLocationLongitude] = useState('')
+
+    const [autoAddressEnabled, setAutoAddressEnabled] = useState(true)
+    const [autoAddressStatus, setAutoAddressStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+    const [autoAddressError, setAutoAddressError] = useState<string>('')
+    const lastAutoAddressRef = useRef<string>('')
+    const abortRef = useRef<AbortController | null>(null)
+
+    const createLocation = useMutation({
+        mutationFn: () =>
+            adminCatalogApi.createLocation({
+                name: newLocationName.trim(),
+                city: newLocationCity.trim(),
+                address: newLocationAddress.trim(),
+                latitude: parseRequiredNumber(newLocationLatitude),
+                longitude: parseRequiredNumber(newLocationLongitude),
+            }),
+        onSuccess: async () => {
+            setNewLocationName('')
+            setNewLocationCity('')
+            setNewLocationAddress('')
+            setNewLocationLatitude('')
+            setNewLocationLongitude('')
+            setAutoAddressStatus('idle')
+            setAutoAddressError('')
+            lastAutoAddressRef.current = ''
+            await qc.invalidateQueries({ queryKey: ['locations'] })
+        },
+    })
+
+    useEffect(() => {
+        if (tab !== 'locations') return
+        if (!autoAddressEnabled) return
+
+        const lat = Number(newLocationLatitude)
+        const lng = Number(newLocationLongitude)
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+
+        const key = `${lat},${lng}`
+        if (key === lastAutoAddressRef.current) return
+
+        setAutoAddressStatus('loading')
+        setAutoAddressError('')
+
+        abortRef.current?.abort()
+        const ac = new AbortController()
+        abortRef.current = ac
+
+        const t = window.setTimeout(async () => {
+            try {
+                const res = await reverseGeocodeOSM({ latitude: lat, longitude: lng, signal: ac.signal })
+                if (ac.signal.aborted) return
+
+                lastAutoAddressRef.current = key
+                setNewLocationAddress(res.displayName)
+                setAutoAddressStatus('idle')
+            } catch (e) {
+                if (ac.signal.aborted) return
+                setAutoAddressStatus('error')
+                setAutoAddressError(getErrorMessage(e))
+            }
+        }, 650)
+
+        return () => {
+            window.clearTimeout(t)
+            ac.abort()
+        }
+    }, [tab, autoAddressEnabled, newLocationLatitude, newLocationLongitude])
+
+    const [newTariffName, setNewTariffName] = useState('')
+    const [newTariffPrice, setNewTariffPrice] = useState('')
+    const createTariff = useMutation({
+        mutationFn: () => adminCatalogApi.createTariffPlan({ name: newTariffName.trim(), pricePerDay: Number(newTariffPrice) }),
+        onSuccess: async () => {
+            setNewTariffName('')
+            setNewTariffPrice('')
+            await qc.invalidateQueries({ queryKey: ['tariffPlans'] })
+        },
+    })
+
+    const [newExtraName, setNewExtraName] = useState('')
+    const [newExtraPrice, setNewExtraPrice] = useState('')
+    const createExtra = useMutation({
+        mutationFn: () => adminCatalogApi.createExtraService({ name: newExtraName.trim(), price: Number(newExtraPrice) }),
+        onSuccess: async () => {
+            setNewExtraName('')
+            setNewExtraPrice('')
+            await qc.invalidateQueries({ queryKey: ['extraServices'] })
+        },
+    })
+
+    const anyError =
+        createCategory.error ??
+        createLocation.error ??
+        createTariff.error ??
+        createExtra.error ??
+        categoriesQuery.error ??
+        locationsQuery.error ??
+        tariffsQuery.error ??
+        extrasQuery.error
+
+    const tabs: Array<{ id: Tab; label: string }> = useMemo(
+        () => [
+            { id: 'categories', label: 'Categories' },
+            { id: 'locations', label: 'Locations' },
+            { id: 'tariffs', label: 'Tariff plans' },
+            { id: 'extras', label: 'Extra services' },
+        ],
+        [],
+    )
+
+    const canCreateLocation =
+        !!newLocationName.trim() &&
+        !!newLocationCity.trim() &&
+        !!newLocationAddress.trim() &&
+        Number.isFinite(Number(newLocationLatitude)) &&
+        Number.isFinite(Number(newLocationLongitude))
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold">Catalog</h1>
+                    <div className="mt-1 text-sm text-gray-600">Admin/Employee</div>
+                </div>
+                <Link className="rounded px-2 py-1 text-sm hover:bg-gray-100" to="/admin">
+                    Admin home
+                </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+                {tabs.map((t) => (
+                    <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTab(t.id)}
+                        className={
+                            tab === t.id
+                                ? 'rounded-lg bg-black px-3 py-1.5 text-sm font-medium text-white'
+                                : 'rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-900 ring-1 ring-gray-200 hover:bg-gray-50'
+                        }
+                    >
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {anyError && <Alert variant="error">{getErrorMessage(anyError as unknown)}</Alert>}
+
+            {tab === 'categories' && (
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Car categories</div>
+                    </CardHeader>
+                    <CardBody className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <Input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Name" />
+                            <Input
+                                value={newCategoryDescription}
+                                onChange={(e) => setNewCategoryDescription(e.target.value)}
+                                placeholder="Description"
+                            />
+                            <Button
+                                type="button"
+                                disabled={!newCategoryName.trim() || createCategory.isPending}
+                                onClick={() => createCategory.mutate()}
+                            >
+                                Add
+                            </Button>
+                        </div>
+
+                        {categoriesQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+                        {categoriesQuery.data && (
+                            <ul className="divide-y rounded-lg border">
+                                {categoriesQuery.data.map((c) => (
+                                    <li key={c.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                                        <div>
+                                            <div className="font-medium">{c.name}</div>
+                                            <div className="text-gray-600">
+                                                ID: {c.id}
+                                                {c.description ? ` • ${c.description}` : ''}
+                                            </div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardBody>
+                </Card>
+            )}
+
+            {tab === 'locations' && (
+                <Card>
+                    <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="font-medium">Locations</div>
+                            <label className="flex items-center gap-2 text-sm text-gray-700">
+                                <input
+                                    type="checkbox"
+                                    checked={autoAddressEnabled}
+                                    onChange={(e) => setAutoAddressEnabled(e.target.checked)}
+                                />
+                                Auto-fill address from map pin
+                            </label>
+                        </div>
+                    </CardHeader>
+                    <CardBody className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Input value={newLocationName} onChange={(e) => setNewLocationName(e.target.value)} placeholder="Name" />
+                            <Input value={newLocationCity} onChange={(e) => setNewLocationCity(e.target.value)} placeholder="City" />
+
+                            <div className="space-y-1 sm:col-span-2">
+                                <Input
+                                    value={newLocationAddress}
+                                    onChange={(e) => setNewLocationAddress(e.target.value)}
+                                    placeholder="Address"
+                                />
+                                {autoAddressEnabled && (
+                                    <div className="text-xs text-gray-500">
+                                        {autoAddressStatus === 'loading'
+                                            ? 'Looking up address…'
+                                            : autoAddressStatus === 'error'
+                                              ? `Address lookup failed: ${autoAddressError}`
+                                              : ''}
+                                    </div>
+                                )}
+                            </div>
+
+                            <Input
+                                value={newLocationLatitude}
+                                onChange={(e) => setNewLocationLatitude(e.target.value)}
+                                placeholder="Latitude"
+                                inputMode="decimal"
+                            />
+                            <Input
+                                value={newLocationLongitude}
+                                onChange={(e) => setNewLocationLongitude(e.target.value)}
+                                placeholder="Longitude"
+                                inputMode="decimal"
+                            />
+                        </div>
+
+                        <LeafletMapPicker
+                            latitude={Number(newLocationLatitude)}
+                            longitude={Number(newLocationLongitude)}
+                            onChange={({ latitude, longitude }) => {
+                                lastAutoAddressRef.current = ''
+                                setNewLocationLatitude(String(latitude))
+                                setNewLocationLongitude(String(longitude))
+                            }}
+                        />
+
+                        <Button type="button" disabled={!canCreateLocation || createLocation.isPending} onClick={() => createLocation.mutate()}>
+                            Add
+                        </Button>
+
+                        {locationsQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+                        {locationsQuery.data && (
+                            <ul className="divide-y rounded-lg border">
+                                {locationsQuery.data.map((l) => (
+                                    <li key={l.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                                        <div>
+                                            <div className="font-medium">{l.name}</div>
+                                            <div className="text-gray-600">
+                                                ID: {l.id}
+                                                {l.city ? ` • ${l.city}` : ''}
+                                                {l.address ? ` • ${l.address}` : ''}
+                                                {Number.isFinite(l.latitude) && Number.isFinite(l.longitude)
+                                                    ? ` • ${l.latitude}, ${l.longitude}`
+                                                    : ''}
+                                            </div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardBody>
+                </Card>
+            )}
+
+            {tab === 'tariffs' && (
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Tariff plans</div>
+                    </CardHeader>
+                    <CardBody className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <Input value={newTariffName} onChange={(e) => setNewTariffName(e.target.value)} placeholder="Name" />
+                            <Input
+                                value={newTariffPrice}
+                                onChange={(e) => setNewTariffPrice(e.target.value)}
+                                placeholder="Price per day"
+                                type="number"
+                                min={0}
+                            />
+                            <Button
+                                type="button"
+                                disabled={!newTariffName.trim() || !newTariffPrice || Number.isNaN(Number(newTariffPrice)) || createTariff.isPending}
+                                onClick={() => createTariff.mutate()}
+                            >
+                                Add
+                            </Button>
+                        </div>
+
+                        {tariffsQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+                        {tariffsQuery.data && (
+                            <ul className="divide-y rounded-lg border">
+                                {tariffsQuery.data.map((t) => (
+                                    <li key={t.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                                        <div>
+                                            <div className="font-medium">{t.name}</div>
+                                            <div className="text-gray-600">ID: {t.id} • {t.pricePerDay ?? '—'} / day</div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardBody>
+                </Card>
+            )}
+
+            {tab === 'extras' && (
+                <Card>
+                    <CardHeader>
+                        <div className="font-medium">Extra services</div>
+                    </CardHeader>
+                    <CardBody className="space-y-4">
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <Input value={newExtraName} onChange={(e) => setNewExtraName(e.target.value)} placeholder="Name" />
+                            <Input value={newExtraPrice} onChange={(e) => setNewExtraPrice(e.target.value)} placeholder="Price" type="number" min={0} />
+                            <Button
+                                type="button"
+                                disabled={!newExtraName.trim() || !newExtraPrice || Number.isNaN(Number(newExtraPrice)) || createExtra.isPending}
+                                onClick={() => createExtra.mutate()}
+                            >
+                                Add
+                            </Button>
+                        </div>
+
+                        {extrasQuery.isLoading && <div className="text-sm text-gray-600">Loading…</div>}
+                        {extrasQuery.data && (
+                            <ul className="divide-y rounded-lg border">
+                                {extrasQuery.data.map((x) => (
+                                    <li key={x.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                                        <div>
+                                            <div className="font-medium">{x.name}</div>
+                                            <div className="text-gray-600">ID: {x.id} • {x.price ?? '—'}</div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardBody>
+                </Card>
+            )}
+        </div>
+    )
+}

@@ -1,0 +1,111 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\components\\ui\\LeafletMapPicker.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\ui\\LeafletMapPicker.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\App.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\App.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminLayout.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\admin\\AdminLayout.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminCatalogPage.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\admin\\AdminCatalogPage.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminHomePage.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\admin\\AdminHomePage.tsx||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{40ea2e6b-2121-4bb8-a43e-c83c04b51041}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "LeafletMapPicker.tsx",
+              "DocumentMoniker": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\components\\ui\\LeafletMapPicker.tsx",
+              "RelativeDocumentMoniker": "src\\components\\ui\\LeafletMapPicker.tsx",
+              "ToolTip": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\components\\ui\\LeafletMapPicker.tsx",
+              "RelativeToolTip": "src\\components\\ui\\LeafletMapPicker.tsx",
+              "ViewState": "AgIAAIwAAAAAAAAAAAAAAIkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2025-12-31T09:24:49.193Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "AdminCatalogPage.tsx",
+              "DocumentMoniker": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminCatalogPage.tsx",
+              "RelativeDocumentMoniker": "src\\pages\\admin\\AdminCatalogPage.tsx",
+              "ToolTip": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminCatalogPage.tsx",
+              "RelativeToolTip": "src\\pages\\admin\\AdminCatalogPage.tsx",
+              "ViewState": "AgIAAP4BAAAAAAAAAABBwP8BAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2025-12-30T16:14:15.711Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "AdminLayout.tsx",
+              "DocumentMoniker": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminLayout.tsx",
+              "RelativeDocumentMoniker": "src\\pages\\admin\\AdminLayout.tsx",
+              "ToolTip": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminLayout.tsx",
+              "RelativeToolTip": "src\\pages\\admin\\AdminLayout.tsx",
+              "ViewState": "AgIAAGEAAAAAAAAAAIBJwGMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2025-12-30T16:10:40.173Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "App.tsx",
+              "DocumentMoniker": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\App.tsx",
+              "RelativeDocumentMoniker": "src\\App.tsx",
+              "ToolTip": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\App.tsx",
+              "RelativeToolTip": "src\\App.tsx",
+              "ViewState": "AgIAABcAAAAAAAAAAAAqwBkAAAAQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2025-12-30T16:10:40.075Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "AdminHomePage.tsx",
+              "DocumentMoniker": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminHomePage.tsx",
+              "RelativeDocumentMoniker": "src\\pages\\admin\\AdminHomePage.tsx",
+              "ToolTip": "E:\\Projects\\Toniiiii\\rent-a-car-ui\\src\\pages\\admin\\AdminHomePage.tsx",
+              "RelativeToolTip": "src\\pages\\admin\\AdminHomePage.tsx",
+              "ViewState": "AgIAAEEAAAAAAAAAAABBwEIAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2025-12-30T16:20:50.933Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

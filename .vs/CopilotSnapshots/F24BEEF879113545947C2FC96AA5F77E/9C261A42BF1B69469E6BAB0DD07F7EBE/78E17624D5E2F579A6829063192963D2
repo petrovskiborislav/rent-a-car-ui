@@ -1,0 +1,54 @@
+﻿import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { useState } from 'react'
+import RequireAuth from './components/RequireAuth'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import CarsPage from './pages/CarsPage'
+import MePage from './pages/MePage'
+import reactLogo from './assets/react.svg'
+import viteLogo from '/vite.svg'
+import './App.css'
+
+function App() {
+    const [count, setCount] = useState(0)
+
+    return (
+        <div className="min-h-screen bg-gray-50 text-gray-900">
+            <header className="border-b bg-white">
+                <div className="mx-auto flex max-w-5xl items-center justify-between p-4">
+                    <Link to="/cars" className="font-semibold">
+                        Rent-a-car
+                    </Link>
+                    <nav className="flex gap-4 text-sm">
+                        <Link className="underline" to="/cars">
+                            Cars
+                        </Link>
+                        <Link className="underline" to="/me">
+                            Me
+                        </Link>
+                        <Link className="underline" to="/login">
+                            Login
+                        </Link>
+                    </nav>
+                </div>
+            </header>
+
+            <main className="mx-auto max-w-5xl">
+                <Routes>
+                    <Route path="/" element={<Navigate to="/cars" replace />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+
+                    <Route element={<RequireAuth />}>
+                        <Route path="/cars" element={<CarsPage />} />
+                        <Route path="/me" element={<MePage />} />
+                    </Route>
+
+                    <Route path="*" element={<div className="p-6">Not found</div>} />
+                </Routes>
+            </main>
+        </div>
+    )
+}
+
+export default App
